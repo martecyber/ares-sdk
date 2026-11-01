@@ -25,6 +25,7 @@ import java.util.Set;
  *   domain          domain_srv          → service
  *   domain          domain_host         → host  (local AD / split-horizon)
  *   domain          domain_subdomain    → domain  (nearest-ancestor hierarchy, auto-computed)
+ *   domain          domain_email        → email       (email address under this domain)
  *   web_application webapp_service      → service
  *   web_application webapp_domain       → domain  (served via this domain)
  *   web_application webapp_endpoint     → web_endpoint  (root endpoint)
@@ -32,8 +33,11 @@ import java.util.Set;
  *   web_endpoint    endpoint_child      → web_endpoint  (recursive path tree)
  *   web_endpoint    endpoint_technology → technology
  *   system          system_host         → host
+ *   system          system_service      → service     (system exposes this service)
+ *   system          system_technology   → technology  (system uses this technology)
  *   directory       directory_domain    → domain
  *   directory       directory_host      → host  (domain controllers)
+ *   directory       directory_person    → person      (user account in this directory)
  *   network         network_subnet      → network
  *   network         network_ip          → ip
  *   android_app     app_technology      → technology
@@ -41,6 +45,10 @@ import java.util.Set;
  *   windows_app     app_technology      → technology
  *   hardware        hardware_host       → host
  *   software        software_technology → technology  (dependency)
+ *   person          person_email        → email       (person has this email address)
+ *   person          person_credential   → credential  (person owns this credential)
+ *   email           email_credential    → credential  (credential for this email)
+ *   service         service_credential  → credential  (credential found on/for this service)
  */
 public final class AssetLinkType {
 
@@ -60,6 +68,7 @@ public final class AssetLinkType {
     public static final String DOMAIN_SRV          = "domain_srv";
     public static final String DOMAIN_HOST         = "domain_host";
     public static final String DOMAIN_SUBDOMAIN    = "domain_subdomain";
+    public static final String DOMAIN_EMAIL        = "domain_email";
     public static final String WEBAPP_SERVICE      = "webapp_service";
     public static final String WEBAPP_DOMAIN       = "webapp_domain";
     public static final String WEBAPP_ENDPOINT     = "webapp_endpoint";
@@ -67,14 +76,21 @@ public final class AssetLinkType {
     public static final String ENDPOINT_CHILD      = "endpoint_child";
     public static final String ENDPOINT_TECHNOLOGY = "endpoint_technology";
     public static final String SYSTEM_HOST         = "system_host";
+    public static final String SYSTEM_SERVICE      = "system_service";
+    public static final String SYSTEM_TECHNOLOGY   = "system_technology";
     public static final String DIRECTORY_DOMAIN    = "directory_domain";
     public static final String DIRECTORY_HOST      = "directory_host";
+    public static final String DIRECTORY_PERSON    = "directory_person";
     public static final String NETWORK_SUBNET      = "network_subnet";
     public static final String NETWORK_IP          = "network_ip";
     public static final String APP_TECHNOLOGY      = "app_technology";
     public static final String HARDWARE_HOST       = "hardware_host";
     public static final String INTERFACE_ACCESS_POINT = "interface_access_point";
     public static final String SOFTWARE_TECHNOLOGY = "software_technology";
+    public static final String PERSON_EMAIL        = "person_email";
+    public static final String PERSON_CREDENTIAL   = "person_credential";
+    public static final String EMAIL_CREDENTIAL    = "email_credential";
+    public static final String SERVICE_CREDENTIAL  = "service_credential";
 
     /** from-type → link-type → allowed to-types */
     private static final Map<String, Map<String, Set<String>>> MATRIX = Map.ofEntries(
@@ -99,7 +115,8 @@ public final class AssetLinkType {
             Map.entry(DOMAIN_CAA,   Set.of(AssetType.DOMAIN)),
             Map.entry(DOMAIN_SRV,   Set.of(AssetType.SERVICE)),
             Map.entry(DOMAIN_HOST,  Set.of(AssetType.HOST)),
-            Map.entry(DOMAIN_SUBDOMAIN, Set.of(AssetType.DOMAIN))
+            Map.entry(DOMAIN_SUBDOMAIN, Set.of(AssetType.DOMAIN)),
+            Map.entry(DOMAIN_EMAIL, Set.of(AssetType.EMAIL))
         )),
         Map.entry(AssetType.WEB_APPLICATION, Map.of(
             WEBAPP_SERVICE,    Set.of(AssetType.SERVICE),
@@ -112,11 +129,14 @@ public final class AssetLinkType {
             ENDPOINT_TECHNOLOGY, Set.of(AssetType.TECHNOLOGY)
         )),
         Map.entry(AssetType.SYSTEM, Map.of(
-            SYSTEM_HOST, Set.of(AssetType.HOST)
+            SYSTEM_HOST,       Set.of(AssetType.HOST),
+            SYSTEM_SERVICE,    Set.of(AssetType.SERVICE),
+            SYSTEM_TECHNOLOGY, Set.of(AssetType.TECHNOLOGY)
         )),
         Map.entry(AssetType.DIRECTORY, Map.of(
             DIRECTORY_DOMAIN, Set.of(AssetType.DOMAIN),
-            DIRECTORY_HOST,   Set.of(AssetType.HOST)
+            DIRECTORY_HOST,   Set.of(AssetType.HOST),
+            DIRECTORY_PERSON, Set.of(AssetType.PERSON)
         )),
         Map.entry(AssetType.NETWORK, Map.of(
             NETWORK_SUBNET, Set.of(AssetType.NETWORK),
@@ -136,8 +156,27 @@ public final class AssetLinkType {
         )),
         Map.entry(AssetType.SOFTWARE, Map.of(
             SOFTWARE_TECHNOLOGY, Set.of(AssetType.TECHNOLOGY)
+        )),
+        Map.entry(AssetType.PERSON, Map.of(
+            PERSON_EMAIL,      Set.of(AssetType.EMAIL),
+            PERSON_CREDENTIAL, Set.of(AssetType.CREDENTIAL)
+        )),
+        Map.entry(AssetType.EMAIL, Map.of(
+            EMAIL_CREDENTIAL, Set.of(AssetType.CREDENTIAL)
+        )),
+        Map.entry(AssetType.SERVICE, Map.of(
+            SERVICE_CREDENTIAL, Set.of(AssetType.CREDENTIAL)
         ))
     );
+
+    /** Links the platform derives itself (subdomain hierarchy, CIDR containment) and recomputes on
+     *  every change — a manually-created one would be overwritten or left inconsistent. */
+    public static final Set<String> AUTO_COMPUTED = Set.of(DOMAIN_SUBDOMAIN, NETWORK_IP, NETWORK_SUBNET);
+
+    /** from-type → link-type → allowed to-types (immutable). */
+    public static Map<String, Map<String, Set<String>>> matrix() {
+        return MATRIX;
+    }
 
     /**
      * Best-effort resolution of the (fromType, toType) pair a linkType implies — used by

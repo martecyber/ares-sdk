@@ -30,7 +30,6 @@ public final class AssetType {
     public static final String EMAIL           = "email";
     public static final String CREDENTIAL      = "credential";
     public static final String PERSON          = "person";
-    public static final String LOCATION        = "location";
 
     /** All canonical asset types. */
     public static final Set<String> ALL = Set.of(
@@ -38,7 +37,7 @@ public final class AssetType {
         WEB_APPLICATION, WEB_ENDPOINT, TECHNOLOGY,
         SYSTEM, DIRECTORY, NETWORK,
         ANDROID_APP, IOS_APP, WINDOWS_APP, HARDWARE, SOFTWARE,
-        TEXT_DATA, EMAIL, CREDENTIAL, PERSON, LOCATION
+        TEXT_DATA, EMAIL, CREDENTIAL, PERSON
     );
 
     /** Short codes used in the asset code format: {org_slug}-{TYPE_CODE}-N */
@@ -62,8 +61,7 @@ public final class AssetType {
         Map.entry(TEXT_DATA,       "TXT"),
         Map.entry(EMAIL,           "EMAIL"),
         Map.entry(CREDENTIAL,      "CRED"),
-        Map.entry(PERSON,          "PERSON"),
-        Map.entry(LOCATION,        "LOC")
+        Map.entry(PERSON,          "PERSON")
     );
 
     public static String typeCode(String type) {
