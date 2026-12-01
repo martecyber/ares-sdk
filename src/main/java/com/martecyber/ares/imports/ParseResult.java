@@ -12,6 +12,13 @@ public class ParseResult {
     private final List<String> errors = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
 
+    /** Integration instance these results were pulled from; null for file imports. Needed to
+     *  write detection status changes back to the source. */
+    private Long integrationId;
+
+    public Long getIntegrationId() { return integrationId; }
+    public void setIntegrationId(Long integrationId) { this.integrationId = integrationId; }
+
     public List<ParsedAsset> getAssets() { return assets; }
     public List<ParsedAssetLink> getLinks() { return links; }
     public List<ParsedDetection> getDetections() { return detections; }

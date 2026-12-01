@@ -28,6 +28,16 @@ public class ParsedDetection {
     private String cvssVector;
     private String cvssVersion;
 
+    /** The source's own record and status. When set, it drives status transitions instead of
+     *  {@link #state}. */
+    private com.martecyber.ares.detections.RemoteRecord remoteRecord;
+    /** Extra dedup component (e.g. port) for sources that report several findings of the same
+     *  type on one asset. */
+    private String dedupDiscriminator;
+    /** True when the source record lacks the full finding detail: it may only update the status
+     *  of an existing detection, never overwrite its fields or create a new one. */
+    private boolean statusOnly;
+
     public ParsedDetection(String title, String severity, String description,
                            String assetIdentifier, String sourceTemplateId, String rawData) {
         this(title, severity, description, assetIdentifier, sourceTemplateId, rawData, null);
@@ -68,6 +78,13 @@ public class ParsedDetection {
     public void setCvssVector(String cvssVector) { this.cvssVector = cvssVector; }
     public String getCvssVersion() { return cvssVersion; }
     public void setCvssVersion(String cvssVersion) { this.cvssVersion = cvssVersion; }
+
+    public com.martecyber.ares.detections.RemoteRecord getRemoteRecord() { return remoteRecord; }
+    public void setRemoteRecord(com.martecyber.ares.detections.RemoteRecord remoteRecord) { this.remoteRecord = remoteRecord; }
+    public String getDedupDiscriminator() { return dedupDiscriminator; }
+    public void setDedupDiscriminator(String dedupDiscriminator) { this.dedupDiscriminator = dedupDiscriminator; }
+    public boolean isStatusOnly() { return statusOnly; }
+    public void setStatusOnly(boolean statusOnly) { this.statusOnly = statusOnly; }
 
     private static String normalizeSeverity(String s) {
         if (s == null) return "info";
