@@ -9,7 +9,8 @@ public class ParsedDetection {
     private String assetIdentifier; // matches ParsedAsset.identifier; null = project-level
     private final String sourceTemplateId;
     private String rawData;    // JSON string for raw_data column
-    /** Source tool state: "open", "reopened", "fixed" — null means active/unknown. */
+    /** Source tool state: "open", "reopened", "fixed", or "accepted" (still present, but the
+     *  risk was accepted or ignored in the source tool) — null means active/unknown. */
     private final String state;
     /** Identifier of the asset this detection "affects" (DetectionAffectedAsset), when it
      *  differs from assetIdentifier — e.g. a Burp issue is detected_at a specific WEB_ENDPOINT
@@ -21,6 +22,11 @@ public class ParsedDetection {
      *  exists. Null when the tool doesn't capture this. */
     private String requestContent;
     private String responseContent;
+    /** Further request/response pairs, when the tool captured more than the one above. */
+    private final java.util.List<HttpExchange> additionalExchanges = new java.util.ArrayList<>();
+
+    public record HttpExchange(String request, String response) {}
+
     /** CVSS score/vector/version ("CVSS 3.1"/"CVSS 2.0", must match finding_score_type.title)
      *  captured from the source tool's own plugin/advisory data, when available. Null (the
      *  default for every parser except Tenable today) means "no score to persist". */
@@ -34,6 +40,12 @@ public class ParsedDetection {
     /** Extra dedup component (e.g. port) for sources that report several findings of the same
      *  type on one asset. */
     private String dedupDiscriminator;
+    /** When the source tool last detected the finding. Null when the tool doesn't say. */
+    private java.time.OffsetDateTime lastSeen;
+    /** Asset the detection's identity is anchored to, when it is not {@link #assetIdentifier} —
+     *  e.g. a scanner finding detected at a SERVICE but identified by its host, so an IP change
+     *  doesn't duplicate it. Null means "same as assetIdentifier". */
+    private String identityAssetIdentifier;
     /** True when the source record lacks the full finding detail: it may only update the status
      *  of an existing detection, never overwrite its fields or create a new one. */
     private boolean statusOnly;
@@ -66,12 +78,18 @@ public class ParsedDetection {
     public String getState() { return state; }
     public boolean isFixed() { return "fixed".equalsIgnoreCase(state); }
     public boolean isActive() { return !isFixed(); }
+    public boolean isAccepted() { return "accepted".equalsIgnoreCase(state); }
     public String getAffectsIdentifier() { return affectsIdentifier; }
     public void setAffectsIdentifier(String affectsIdentifier) { this.affectsIdentifier = affectsIdentifier; }
     public String getRequestContent() { return requestContent; }
     public void setRequestContent(String requestContent) { this.requestContent = requestContent; }
     public String getResponseContent() { return responseContent; }
     public void setResponseContent(String responseContent) { this.responseContent = responseContent; }
+    public java.util.List<HttpExchange> getAdditionalExchanges() { return additionalExchanges; }
+    public void addHttpExchange(String request, String response) {
+        additionalExchanges.add(new HttpExchange(request, response));
+    }
+
     public java.math.BigDecimal getCvssScore() { return cvssScore; }
     public void setCvssScore(java.math.BigDecimal cvssScore) { this.cvssScore = cvssScore; }
     public String getCvssVector() { return cvssVector; }
@@ -83,6 +101,23 @@ public class ParsedDetection {
     public void setRemoteRecord(com.martecyber.ares.detections.RemoteRecord remoteRecord) { this.remoteRecord = remoteRecord; }
     public String getDedupDiscriminator() { return dedupDiscriminator; }
     public void setDedupDiscriminator(String dedupDiscriminator) { this.dedupDiscriminator = dedupDiscriminator; }
+    public java.time.OffsetDateTime getLastSeen() { return lastSeen; }
+    public void setLastSeen(java.time.OffsetDateTime lastSeen) { this.lastSeen = lastSeen; }
+
+    public String getIdentityAssetIdentifier() { return identityAssetIdentifier; }
+
+    /**
+     * Records a finding on a specific port: detected at {@code serviceIdentifier}, affecting and
+     * identified by the host in {@link #getAssetIdentifier()}, one detection per port/protocol.
+     * A detection imported earlier against the host alone is taken over rather than duplicated.
+     */
+    public void detectedOnService(String serviceIdentifier, int port, String protocol) {
+        this.identityAssetIdentifier = assetIdentifier;
+        this.affectsIdentifier = assetIdentifier;
+        this.assetIdentifier = serviceIdentifier;
+        this.dedupDiscriminator = "port:" + port + "/" + protocol.toLowerCase();
+    }
+
     public boolean isStatusOnly() { return statusOnly; }
     public void setStatusOnly(boolean statusOnly) { this.statusOnly = statusOnly; }
 

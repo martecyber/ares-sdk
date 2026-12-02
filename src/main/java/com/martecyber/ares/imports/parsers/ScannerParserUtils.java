@@ -37,6 +37,17 @@ public final class ScannerParserUtils {
         }
     }
 
+    /** An ISO-8601 timestamp with offset ("2026-01-31T10:00:00Z"), or null if absent or in any
+     *  other shape. */
+    public static java.time.OffsetDateTime parseTimestamp(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return java.time.OffsetDateTime.parse(value.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
     public static String firstNonEmptyLine(byte[] content) {
         return new String(content, StandardCharsets.UTF_8)
             .lines().filter(l -> !l.isBlank()).findFirst().orElse("");
